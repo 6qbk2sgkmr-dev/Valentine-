@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Valentine?</title>
+  <style>
+    :root{
+      --bg1:#0b1020;
+      --bg2:#1a0b2e;
+      --card: rgba(255,255,255,0.08);
+      --text: #f6f7fb;
+      --muted: rgba(246,247,251,0.75);
+      --accent: #ff4d8d;
+      --accent2:#7c4dff;
+    }
+    *{box-sizing:border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;}
+    body{
+      margin:0;
+      min-height:100vh;
+      color:var(--text);
+      background: radial-gradient(1200px 600px at 20% 10%, #2a1b4a 0%, transparent 60%),
+                  radial-gradient(900px 500px at 80% 20%, #3a1230 0%, transparent 55%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      overflow:hidden;
+    }
+    .card{
+      width:min(720px, 96vw);
+      background:var(--card);
+      border:1px solid rgba(255,255,255,0.12);
+      border-radius:20px;
+      padding:28px 22px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      position:relative;
+      backdrop-filter: blur(10px);
+    }
+    h1,p{margin:0 0 14px 0;}
+    h1{font-size: clamp(22px, 4vw, 34px); line-height:1.15;}
+    p{font-size: clamp(16px, 2.5vw, 18px); color: var(--muted); line-height:1.5;}
+    .page{display:none; animation: pop 220ms ease-out;}
+    .page.active{display:block;}
+    @keyframes pop{ from{transform:translateY(6px); opacity:0;} to{transform:translateY(0); opacity:1;} }
+
+    .actions{
+      margin-top:18px;
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    button{
+      border:none;
+      border-radius:999px;
+      padding:12px 18px;
+      font-weight:800;
+      cursor:pointer;
+      font-size:16px;
+      transition: transform 150ms ease, filter 150ms ease, opacity 150ms ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    button:active{transform: scale(0.98);}
+    .primary{
+      background: linear-gradient(135deg, var(--accent), #ff8fb7);
+      color: #190512;
+      box-shadow: 0 12px 30px rgba(255,77,141,0.25);
+    }
+    .secondary{
+      background: rgba(255,255,255,0.12);
+      color: var(--text);
+      border:1px solid rgba(255,255,255,0.18);
+    }
+
+    .btn-grid{
+      display:grid;
+      grid-template-columns: repeat(5, minmax(54px, 1fr));
+      gap:10px;
+      margin-top:10px;
+      width: min(520px, 100%);
+    }
+    .btn-grid button{
+      border-radius:14px;
+      padding:14px 0;
+      font-weight:900;
+      background: rgba(255,255,255,0.10);
+      color: var(--text);
+      border:1px solid rgba(255,255,255,0.16);
+    }
+    .btn-grid button:disabled{
+      opacity:0.28;
+      cursor:not-allowed;
+      filter: grayscale(0.6);
+      transform:none;
+    }
+
+    .small-note{
+      margin-top:10px;
+      font-size: 13px;
+      color: rgba(246,247,251,0.55);
+    }
+
+    /* Page 5 layout */
+    .val-actions{
+      position: relative;
+      margin-top:18px;
+      height: 110px; /* space for the runaway No button */
+      display:flex;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    #yesBtn{ transform-origin:center; }
+
+    /* Runaway No button is positioned */
+    #noBtn{
+      position:absolute;
+      left: 160px;
+      top: 12px;
+      will-change: transform, left, top;
+    }
+
+    /* Celebration overlay */
+    #celebrateOverlay{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      background: rgba(0,0,0,0.55);
+      z-index:999;
+      overflow:hidden;
+    }
+    #celebrateOverlay.show{display:flex;}
+
+    .celebrateCard{
+      width:min(560px, 92vw);
+      background: rgba(255,255,255,0.10);
+      border:1px solid rgba(255,255,255,0.18);
+      border-radius:22px;
+      padding:26px 20px;
+      text-align:center;
+      backdrop-filter: blur(12px);
+      position:relative;
+      overflow:hidden;
+      box-shadow: 0 20px 70px rgba(0,0,0,0.45);
+      z-index: 2;
+    }
+    .celebrateCard h2{
+      font-size: clamp(22px, 4vw, 34px);
+      margin:0 0 10px 0;
+    }
+    .celebrateCard p{
+      color: rgba(246,247,251,0.85);
+      font-size: clamp(16px, 2.6vw, 18px);
+      margin:0;
+    }
+
+    /* Confetti */
+    .confetti{
+      position:absolute;
+      top:-10px;
+      width:10px;
+      height:16px;
+      opacity:0.95;
+      border-radius:2px;
+      animation: fall linear forwards;
+      z-index:1;
+    }
+    @keyframes fall{
+      to{ transform: translateY(120vh) rotate(720deg); opacity: 1; }
+    }
+
+    /* Floating hearts */
+    .heart{
+      position:absolute;
+      bottom:-40px;
+      font-size: 18px;
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,0.35));
+      animation: floatUp linear forwards;
+      opacity: 0.95;
+      z-index: 1;
+      user-select:none;
+      pointer-events:none;
+    }
+    @keyframes floatUp{
+      to{
+        transform: translateY(-120vh) translateX(var(--drift, 0px)) rotate(var(--rot, 0deg));
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <!-- Page 1 -->
+    <section class="page active" id="page1">
+      <h1>hi anisah I don’t care if ur busy I would like to ask a question</h1>
+      <p>click continue</p>
+      <div class="actions">
+        <button class="primary" id="continueBtn">Continue</button>
+      </div>
+    </section>
+
+    <!-- Page 2 -->
+    <section class="page" id="page2">
+      <h1>How are you</h1>
+      <p>pick the option 🙂</p>
+      <div class="actions">
+        <button class="primary" id="goodBtn">Good</button>
+      </div>
+    </section>
+
+    <!-- Page 3 -->
+    <section class="page" id="page3">
+      <h1>In a scale of 1/ 10 how much do you find me annoying</h1>
+      <p>(only one correct answer 😭)</p>
+      <div class="btn-grid" id="scaleGrid"></div>
+      <div class="small-note">Tip: only “1” works.</div>
+    </section>
+
+    <!-- Page 4 -->
+    <section class="page" id="page4">
+      <h1>So u hate me and want me to die okay :( -</h1>
+      <div class="actions">
+        <button class="primary" id="toPage5Btn">Next</button>
+      </div>
+    </section>
+
+    <!-- Page 5 -->
+    <section class="page" id="page5">
+      <h1>Well since I’m going to die I love you more than you can ever understand ,</h1>
+      <p>
+        I'm always thinking about you and I wish for the best for you.<br/>
+        I love you so much, you've treated me better than anyone else could.<br/>
+        I love you. I can’t believe I have a girl like you in my life I couldn’t have asked god for a more perfect, beautiful, kind , caring , loving and again most beautiful woman I’ve ever laid eyes on would you like to be my valentine
+      </p>
+
+      <div class="val-actions" id="valActions">
+        <button class="primary" id="yesBtn">YES</button>
+        <button class="secondary" id="noBtn">No</button>
+      </div>
+      <div class="small-note">Try pressing “No” 😈 (it won’t behave)</div>
+    </section>
+  </div>
+
+  <!-- Celebration overlay -->
+  <div id="celebrateOverlay">
+    <div class="celebrateCard" id="celebrateCard">
+      <h2>thank now bye 💐❤️</h2>
+      <p>ok bye (but i’m happy) 🎉</p>
+    </div>
+  </div>
+
+  <script>
+    // --- Page navigation helper ---
+    const pages = ["page1","page2","page3","page4","page5"].map(id => document.getElementById(id));
+    function showPage(n){
+      pages.forEach(p => p.classList.remove("active"));
+      pages[n].classList.add("active");
+      if(n === 4) placeNoNearYes(); // reset No position when entering page 5
+    }
+
+    // Page 1 -> 2
+    document.getElementById("continueBtn").addEventListener("click", () => showPage(1));
+
+    // Page 2 -> 3
+    document.getElementById("goodBtn").addEventListener("click", () => showPage(2));
+
+    // Build scale buttons 1..10, only 1 clickable
+    const grid = document.getElementById("scaleGrid");
+    for(let i=1;i<=10;i++){
+      const b = document.createElement("button");
+      b.textContent = i;
+      if(i !== 1){
+        b.disabled = true;
+      } else {
+        b.classList.add("primary");
+        b.addEventListener("click", () => showPage(3)); // go to page4 (index 3)
+      }
+      grid.appendChild(b);
+    }
+
+    // Page 4 -> 5
+    document.getElementById("toPage5Btn").addEventListener("click", () => showPage(4));
+
+    // Page 5 logic
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn  = document.getElementById("noBtn");
+    const valActions = document.getElementById("valActions");
+
+    let noAttempts = 0;
+
+    function growYes(){
+      noAttempts += 1;
+
+      // YES grows smoothly with each "no attempt"
+      const scale = Math.min(1 + noAttempts * 0.18, 10);
+      yesBtn.style.transform = `scale(${scale})`;
+
+      // After enough attempts, hide everything except YES
+      if(noAttempts >= 12){
+        noBtn.style.display = "none";
+        document.body.style.padding = "0";
+        const card = document.querySelector(".card");
+        card.style.width = "100vw";
+        card.style.height = "100vh";
+        card.style.borderRadius = "0";
+        card.style.display = "flex";
+        card.style.alignItems = "center";
+        card.style.justifyContent = "center";
+        card.style.padding = "0";
+
+        const p5 = document.getElementById("page5");
+        p5.style.textAlign = "center";
+        p5.querySelector("h1").style.display = "none";
+        p5.querySelector("p").style.display = "none";
+        p5.querySelector(".small-note").style.display = "none";
+
+        yesBtn.style.width = "min(720px, 96vw)";
+        yesBtn.style.padding = "28px 30px";
+        yesBtn.style.fontSize = "34px";
+      }
+    }
+
+    // Runaway No button
+    function rand(min, max){ return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+    function placeNoNearYes(){
+      // default position near YES
+      noAttempts = 0;
+      yesBtn.style.transform = "scale(1)";
+      noBtn.style.display = "inline-block";
+      noBtn.style.opacity = "1";
+
+      noBtn.style.left = "160px";
+      noBtn.style.top  = "12px";
+    }
+
+    function moveNoAway(){
+      // count this as an attempt and grow YES
+      growYes();
+
+      const parentRect = valActions.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+
+      // available movement area inside the actions container
+      const maxLeft = Math.max(0, parentRect.width  - btnRect.width  - 6);
+      const maxTop  = Math.max(0, parentRect.height - btnRect.height - 6);
+
+      // pick a random spot not too close to current
+      let newLeft, newTop;
+      const currentLeft = parseFloat(noBtn.style.left) || 0;
+      const currentTop  = parseFloat(noBtn.style.top)  || 0;
+
+      for(let tries=0; tries<10; tries++){
+        newLeft = rand(0, maxLeft);
+        newTop  = rand(0, maxTop);
+        const dist = Math.hypot(newLeft - currentLeft, newTop - currentTop);
+        if(dist > 60) break;
+      }
+
+      noBtn.style.left = newLeft + "px";
+      noBtn.style.top  = newTop + "px";
+    }
+
+    // Desktop: whenever mouse gets close
+    noBtn.addEventListener("mouseenter", moveNoAway);
+    noBtn.addEventListener("mousemove", moveNoAway);
+
+    // Mobile: when she tries to tap it
+    noBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      moveNoAway();
+    }, {passive:false});
+
+    // If somehow clicked, also move
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      moveNoAway();
+    });
+
+    // Celebration overlay + confetti + floating hearts
+    const overlay = document.getElementById("celebrateOverlay");
+    const celebrateCard = document.getElementById("celebrateCard");
+
+    function makeConfetti(){
+      celebrateCard.querySelectorAll(".confetti").forEach(x => x.remove());
+      const pieces = 140;
+      for(let i=0;i<pieces;i++){
+        const c = document.createElement("div");
+        c.className = "confetti";
+        const left = Math.random() * 100;
+        const delay = Math.random() * 0.25;
+        const duration = 2.0 + Math.random() * 1.9;
+        const rot = Math.random() * 360;
+
+        c.style.left = left + "%";
+        c.style.animationDelay = delay + "s";
+        c.style.animationDuration = duration + "s";
+        c.style.transform = `rotate(${rot}deg)`;
+
+        const colors = ["#ff4d8d","#ffd166","#06d6a0","#7c4dff","#4dd0ff","#ffffff"];
+        c.style.background = colors[Math.floor(Math.random() * colors.length)];
+
+        overlay.appendChild(c);
+        setTimeout(() => c.remove(), (delay + duration) * 1000 + 250);
+      }
+    }
+
+    function spawnHearts(){
+      // remove old hearts
+      overlay.querySelectorAll(".heart").forEach(h => h.remove());
+
+      const heartChars = ["❤️","💗","💖","💕","💞","💘"];
+      const count = 40;
+
+      for(let i=0;i<count;i++){
+        const h = document.createElement("div");
+        h.className = "heart";
+        h.textContent = heartChars[Math.floor(Math.random() * heartChars.length)];
+
+        const left = Math.random() * 100;
+        const delay = Math.random() * 0.6;
+        const duration = 3.0 + Math.random() * 2.5;
+        const size = 14 + Math.random() * 26;
+
+        h.style.left = left + "%";
+        h.style.fontSize = size + "px";
+        h.style.animationDelay = delay + "s";
+        h.style.animationDuration = duration + "s";
+        h.style.setProperty("--drift", (Math.random() * 140 - 70) + "px");
+        h.style.setProperty("--rot", (Math.random() * 60 - 30) + "deg");
+
+        overlay.appendChild(h);
+        setTimeout(() => h.remove(), (delay + duration) * 1000 + 300);
+      }
+    }
+
+    yesBtn.addEventListener("click", () => {
+      overlay.classList.add("show");
+      makeConfetti();
+      spawnHearts();
+    });
+
+    // click outside to close (optional)
+    overlay.addEventListener("click", (e) => {
+      if(e.target === overlay){
+        overlay.classList.remove("show");
+      }
+    });
+  </script>
+</body>
+</html>
